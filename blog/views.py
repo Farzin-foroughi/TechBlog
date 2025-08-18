@@ -74,7 +74,7 @@ def contact_us(request):
 
 def like(request, slug, pk):
     if not request.user.is_authenticated:
-        return redirect('accounts:login')  # یا صفحه لاگین خودت
+        return redirect('accounts:login')
 
     article = get_object_or_404(Article, slug=slug, pk=pk)
 

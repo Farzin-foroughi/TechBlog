@@ -13,9 +13,6 @@ db.sqlite3-journal
 # Environment variables
 .env
 
-# Static files collected by collectstatic
-/static/
-
 # IDE files
 .idea/
 .vscode/

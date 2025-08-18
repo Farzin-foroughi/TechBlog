@@ -33,12 +33,6 @@ class Article(models.Model):
 # ManyToMany
 # ManyToOne => ForeignKey
 # OneToOne
-# --------
-# USER => Delete  (on_delete) :
-# model.CASCADE
-# model.SET_NULL
-# model.PROTECT
-# model.SET_DEFAULT
 
 
 class Comment(models.Model):
