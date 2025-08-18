@@ -1,0 +1,25 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Media files
+/media/
+
+# Environment variables
+.env
+
+# Static files collected by collectstatic
+/static/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+
+# Other
+/node_modules/
