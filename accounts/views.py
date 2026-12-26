@@ -1,61 +1,81 @@
-from django.contrib.auth.models import User
-from django.shortcuts import render, redirect, HttpResponse
+from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
-from .forms import EditUserForm
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .forms import EditProfileForm, EditUserForm, RegisterForm
+from .models import Profile
 
 
-# Create your views here.
 def login_user(request):
     if request.user.is_authenticated:
-        return redirect('/')
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
+        return redirect("home:home")
+
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        password = request.POST.get("password") or ""
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return redirect('/')
+            next_url = request.POST.get("next") or request.GET.get("next")
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}
+            ):
+                return redirect(next_url)
+            return redirect("home:home")
+        messages.error(request, "Invalid username or password.")
 
-    return render(request, 'accounts/login.html', {})
+    return render(request, "accounts/login.html", {"next": request.GET.get("next", "")})
 
 
+@require_POST
 def logout_user(request):
     logout(request)
-    return redirect('/')
+    messages.info(request, "You have been logged out.")
+    return redirect("home:home")
 
 
 def register_user(request):
     if request.user.is_authenticated:
-        return redirect('/')
+        return redirect("home:home")
 
-    if request.method == 'POST':
-
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
-        password2 = request.POST.get('password2')
-        if password == password2:
-            user = User.objects.create_user(first_name=first_name, last_name=last_name, username=username, email=email,
-                                            password=password)
-            login(request, user)
-            return redirect('/')
-        else:
-            return render(request, 'accounts/register.html', {'error': "passwords do not match"})
-
-    return render(request, 'accounts/register.html', {})
-
-
-def edit_profile(request):
-    if request.user.is_authenticated:
-        user = request.user
-        form = EditUserForm(instance=user)
-    else:
-        return redirect('accounts:register')
-    if request.method == 'POST':
-        form = EditUserForm(instance=user, data=request.POST)
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            login(request, user)
+            messages.success(request, "Welcome! Your account has been created.")
+            return redirect("home:home")
+    else:
+        form = RegisterForm()
 
-    return render(request, 'accounts/edit_user.html', {'form': form})
+    return render(request, "accounts/register.html", {"form": form})
+
+
+@login_required
+def edit_profile(request):
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+
+    if request.method == "POST":
+        user_form = EditUserForm(request.POST, instance=request.user)
+        profile_form = EditProfileForm(
+            request.POST,
+            request.FILES,
+            instance=profile,
+        )
+        if user_form.is_valid() and profile_form.is_valid():
+            user_form.save()
+            profile_form.save()
+            messages.success(request, "Your profile has been updated.")
+            return redirect("accounts:edit")
+    else:
+        user_form = EditUserForm(instance=request.user)
+        profile_form = EditProfileForm(instance=profile)
+
+    return render(
+        request,
+        "accounts/edit_user.html",
+        {"form": user_form, "profile_form": profile_form},
+    )

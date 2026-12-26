@@ -1,51 +1,36 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %} Articles List {% endblock %}
+{% block title %}
+    {% if active_category %}{{ active_category|title }} Articles{% elif active_tag %}Tag: {{ active_tag.name }}{% elif search_query %}Search: {{ search_query }}{% else %}All Articles{% endif %} - TechBlog
+{% endblock %}
 
 {% block content %}
-    <!-- Page Content -->
-    <!-- Banner Starts Here -->
     <div class="heading-page header-text">
         <section class="page-heading">
             <div class="container">
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="text-content">
-                            <h4>Recent Posts</h4>
-                            <h2>Our Recent Blog Entries</h2>
+                            {% if active_category %}
+                                <h4>Category</h4>
+                                <h2>{{ active_category|title }}</h2>
+                            {% elif active_tag %}
+                                <h4>Tag</h4>
+                                <h2>#{{ active_tag.name }}</h2>
+                            {% elif search_query %}
+                                <h4>Search Results</h4>
+                                <h2>"{{ search_query }}"</h2>
+                            {% else %}
+                                <h4>Recent Posts</h4>
+                                <h2>Our Recent Blog Entries</h2>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
             </div>
         </section>
     </div>
-
-    <!-- Banner Ends Here -->
-
-    <section class="call-to-action">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="main-content">
-                        <div class="row">
-                            <div class="col-lg-8">
-                                <span>Stand Blog HTML5 Template</span>
-                                <h4>Creative HTML Template For Bloggers!</h4>
-                            </div>
-                            <div class="col-lg-4">
-                                <div class="main-button">
-                                    <a href="https://templatemo.com/tm-551-stand-blog" target="_parent">Download
-                                        Now!</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
 
     <section class="blog-posts grid-system">
         <div class="container">
@@ -57,25 +42,37 @@
                                 <div class="col-lg-6">
                                     <div class="blog-post">
                                         <div class="blog-thumb">
-                                            <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                                            {% if article.image %}
+                                                <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                                            {% else %}
+                                                <img src="{% static 'images/blog-post-01.jpg' %}" alt="{{ article.title }}">
+                                            {% endif %}
                                         </div>
                                         <div class="down-content">
-                                            <span>{{ article.category }}</span>
-                                            <a href="{% url 'blog:article_detail' article.slug %}">
-                                                <h4>{{ article.title }}</h4></a>
+                                            <span>{{ article.get_category_display }}</span>
+                                            {% if article.slug %}
+                                                <a href="{% url 'blog:article_detail' article.slug %}">
+                                                    <h4>{{ article.title }}</h4>
+                                                </a>
+                                            {% else %}
+                                                <h4>{{ article.title }}</h4>
+                                            {% endif %}
                                             <ul class="post-info">
-                                                <li><a href="#">{{ article.author.get_full_name }}</a></li>
-                                                <li><a href="#">{{ article.pub_date }}</a></li>
-                                                <li><a href="#">{{ article.comments.all.count }} Comments</a></li>
+                                                <li><a href="#">{{ article.author.get_full_name|default:article.author.username }}</a></li>
+                                                <li><a href="#">{{ article.pub_date|date:"M d, Y" }}</a></li>
+                                                <li><a href="#">{{ article.reading_time }} min</a></li>
                                             </ul>
-                                            <p>{{ article.body|slice:"0:500" }}</p>
+                                            <p>{{ article.body|truncatechars:220 }}</p>
                                             <div class="post-options">
                                                 <div class="row">
                                                     <div class="col-lg-12">
                                                         <ul class="post-tags">
                                                             <li><i class="fa fa-tags"></i></li>
-                                                            <li><a href="#">Best Templates</a>,</li>
-                                                            <li><a href="#">TemplateMo</a></li>
+                                                            {% for tag in article.tags.all %}
+                                                                <li><a href="{% url 'blog:tag_list' tag.slug %}">{{ tag.name }}</a>{% if not forloop.last %},{% endif %}</li>
+                                                            {% empty %}
+                                                                <li><span>{{ article.get_category_display }}</span></li>
+                                                            {% endfor %}
                                                         </ul>
                                                     </div>
                                                 </div>
@@ -83,22 +80,41 @@
                                         </div>
                                     </div>
                                 </div>
+                            {% empty %}
+                                <div class="col-lg-12">
+                                    <div class="alert alert-light border p-4">
+                                        <h5>No matching articles found.</h5>
+                                        <p class="mb-0">Try another search term or browse <a href="{% url 'blog:article_list' %}">all articles</a>.</p>
+                                    </div>
+                                </div>
                             {% endfor %}
                             <div class="col-lg-12">
                                 {% if articles.has_other_pages %}
                                     <ul class="page-numbers">
                                         {% if articles.has_previous %}
-                                            <li><a href="?page={{ articles.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"><i class="fa fa-angle-double-left"></i></a></li>
+                                            <li>
+                                                <a href="?page={{ articles.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}">
+                                                    <i class="fa fa-angle-double-left"></i>
+                                                </a>
+                                            </li>
                                         {% endif %}
-                                    {% for i in articles.paginator.page_range %}
-                                        {% if articles.number == i %}
-                                        <li class="active"><a href="?page{{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">{{ i }}</a></li>
+                                        {% for i in articles.paginator.page_range %}
+                                            {% if articles.number == i %}
+                                                <li class="active">
+                                                    <a href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}">{{ i }}</a>
+                                                </li>
                                             {% else %}
-                                        <li><a href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">{{ i }}</a></li>
-                                        {% endif %}
-                                    {% endfor %}
+                                                <li>
+                                                    <a href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}">{{ i }}</a>
+                                                </li>
+                                            {% endif %}
+                                        {% endfor %}
                                         {% if articles.has_next %}
-                                            <li><a href="?page={{ articles.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}"><i class="fa fa-angle-double-right"></i></a></li>
+                                            <li>
+                                                <a href="?page={{ articles.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}">
+                                                    <i class="fa fa-angle-double-right"></i>
+                                                </a>
+                                            </li>
                                         {% endif %}
                                     </ul>
                                 {% endif %}

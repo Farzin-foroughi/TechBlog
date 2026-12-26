@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}About Us - TechBlog{% endblock %}
+{% block meta_description %}Learn more about TechBlog, a Django starter kit and portfolio blog platform.{% endblock %}
+
+{% block content %}
+    <div class="heading-page header-text">
+        <section class="page-heading">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="text-content">
+                            <h4>About TechBlog</h4>
+                            <h2>Built with Django &amp; Clean Architecture</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="about-us">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <img src="{% static 'images/about-us.jpg' %}" alt="About TechBlog">
+                    <p>
+                        TechBlog is an open-source Django blog starter kit and portfolio project designed to stay
+                        approachable for learners while following production-ready Django engineering practices:
+                        environment-based configuration, query optimization, clean URL/slug design, automated tests,
+                        Docker support, and CI verification.
+                    </p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-4 col-md-6">
+                    <h4>Clean Architecture</h4>
+                    <p>Modular apps for <code>home</code>, <code>blog</code>, and <code>accounts</code> with lean context processors and optimized ORM queries.</p>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <h4>Interactive Features</h4>
+                    <p>Full-text search, category &amp; tag filtering, nested comment replies, AJAX likes, and user profile management.</p>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <h4>Production Ready</h4>
+                    <p>12-factor <code>.env</code> configuration, PostgreSQL/Docker readiness, automated test suite, and GitHub Actions CI.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

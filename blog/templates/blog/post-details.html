@@ -2,18 +2,20 @@
 {% load static %}
 {% load social_share %}
 
-{% block title %} Article - {{ article.title }} {% endblock %}
+{% block title %}{{ article.title }} - TechBlog{% endblock %}
+{% block meta_description %}{{ article.excerpt }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.title }}{% endblock %}
+{% block og_description %}{{ article.excerpt }}{% endblock %}
 
 {% block content %}
-    <!-- Page Content -->
-    <!-- Banner Starts Here -->
     <div class="heading-page header-text">
         <section class="page-heading">
             <div class="container">
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="text-content">
-                            <h4>Article Details</h4>
+                            <h4>{{ article.get_category_display }}</h4>
                             <h2>{{ article.title }}</h2>
                         </div>
                     </div>
@@ -21,32 +23,6 @@
             </div>
         </section>
     </div>
-
-    <!-- Banner Ends Here -->
-
-    <section class="call-to-action">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="main-content">
-                        <div class="row">
-                            <div class="col-lg-8">
-                                <span>Stand Blog HTML5 Template</span>
-                                <h4>Creative HTML Template For Bloggers!</h4>
-                            </div>
-                            <div class="col-lg-4">
-                                <div class="main-button">
-                                    <a rel="nofollow" href="https://templatemo.com/tm-551-stand-blog" target="_parent">Download
-                                        Now!</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
 
     <section class="blog-posts grid-system">
         <div class="container">
@@ -57,18 +33,24 @@
                             <div class="col-lg-12">
                                 <div class="blog-post">
                                     <div class="blog-thumb">
-                                        <img src="{{ article.image.url }}" alt="">
+                                        {% if article.image %}
+                                            <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                                        {% else %}
+                                            <img src="{% static 'images/blog-post-01.jpg' %}" alt="{{ article.title }}">
+                                        {% endif %}
                                     </div>
                                     <div class="down-content">
-                                        <span>{{ article.category }}</span>
-                                        <a href="{% url 'blog:article_detail' article.id %}">
-                                            <h4>{{ article.title }}</h4></a>
+                                        <span>{{ article.get_category_display }}</span>
+                                        <a href="{% url 'blog:article_detail' article.slug %}">
+                                            <h4>{{ article.title }}</h4>
+                                        </a>
                                         <ul class="post-info">
-                                            <li><a href="#">{{ article.author }}</a></li>
-                                            <li><a href="#">{{ article.pub_date }}</a></li>
-                                            <li><a href="#">{{ article.comments.all.count }} Comments</a></li>
+                                            <li><a href="#">{{ article.author.get_full_name|default:article.author.username }}</a></li>
+                                            <li><a href="#">{{ article.pub_date|date:"M d, Y" }}</a></li>
+                                            <li><a href="#">{{ article.reading_time }} min read</a></li>
+                                            <li><a href="#">{{ article.comments.count }} Comments</a></li>
                                         </ul>
-                                        <p>{{ article.body }}</p>
+                                        <div class="article-body">{{ article.body|linebreaks }}</div>
                                         <div class="post-options">
                                             <div class="row">
                                                 <div class="col-6">
@@ -76,21 +58,25 @@
                                                         <li>
                                                             <a href="javascript:void(0);"
                                                                id="like-btn"
-                                                               data-url="{% url 'blog:like' article.slug article.id %}">
+                                                               data-url="{% url 'blog:like' article.slug article.id %}"
+                                                               data-login-url="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">
                                                                 <i id="like-icon" style="font-size: 20px"
                                                                    class="fa {% if is_liked %}fa-heart{% else %}fa-heart-o{% endif %}">
                                                                 </i>
                                                                 <span id="like-count">{{ likes_count }}</span>
                                                             </a>
                                                         </li>
+                                                        {% for tag in article.tags.all %}
+                                                            <li class="ml-2"><a href="{% url 'blog:tag_list' tag.slug %}">#{{ tag.name }}</a></li>
+                                                        {% endfor %}
                                                     </ul>
                                                 </div>
                                                 <div class="col-6">
                                                     <ul class="post-share">
                                                         <li><i class="fa fa-share-alt"></i></li>
-                                                        <li>{% post_to_twitter "{{ article.title }}" article.get_absolute_url "Twitter" %}</li>
+                                                        <li>{% post_to_twitter article.title article.get_absolute_url "Twitter" %}</li>
                                                         ,
-                                                        <li>{% post_to_whatsapp article.get_absolute_url "Whatsapp" %}</li>
+                                                        <li>{% post_to_whatsapp article.get_absolute_url "WhatsApp" %}</li>
                                                     </ul>
                                                 </div>
                                             </div>
@@ -98,88 +84,87 @@
                                     </div>
                                 </div>
                             </div>
+
                             <div class="col-lg-12">
                                 <div class="sidebar-item comments">
                                     <div class="sidebar-heading">
-                                        <h2>{{ article.comments.all.count }} comments</h2>
+                                        <h2>{{ article.comments.count }} comment{{ article.comments.count|pluralize }}</h2>
                                     </div>
                                     <div class="content">
                                         <ul>
-                                            {% for comment in article.comments.all %}
-                                                {% if comment.parent == None %}
-                                                    <li>
+                                            {% for comment in top_level_comments %}
+                                                <li>
+                                                    <div class="author-thumb">
+                                                        {% if comment.author.profile.image %}
+                                                            <img src="{{ comment.author.profile.image.url }}" alt="{{ comment.author.username }}">
+                                                        {% else %}
+                                                            <img src="{% static 'images/icons/Profile.png' %}" alt="{{ comment.author.username }}">
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="right-content">
+                                                        <h4>
+                                                            {{ comment.author.get_full_name|default:comment.author.username }}
+                                                            <span>{{ comment.created|date:"M d, Y H:i" }}</span>
+                                                        </h4>
+                                                        <p>{{ comment.body }}</p>
+                                                        {% if request.user.is_authenticated %}
+                                                            <button type="button" class="btn btn-sm btn-outline-primary mt-2"
+                                                                    onclick="setReplyParent({{ comment.id }}, '{{ comment.author.get_full_name|default:comment.author.username|escapejs }}')">
+                                                                Reply
+                                                            </button>
+                                                        {% endif %}
+                                                    </div>
+                                                </li>
+                                                {% for reply in comment.replies.all %}
+                                                    <li class="replied">
                                                         <div class="author-thumb">
-                                                            {% if comment.user.profile.image %}
-                                                                <img src="{{ comment.user.profile.image.url }}" alt="">
+                                                            {% if reply.author.profile.image %}
+                                                                <img src="{{ reply.author.profile.image.url }}" alt="{{ reply.author.username }}">
                                                             {% else %}
-                                                                <img src="{% static 'images/icons/Profile.png' %}"
-                                                                     alt="">
+                                                                <img src="{% static 'images/icons/Profile.png' %}" alt="{{ reply.author.username }}">
                                                             {% endif %}
                                                         </div>
                                                         <div class="right-content">
-                                                            <h4>{{ comment.author.get_full_name }}<span>{{ comment.created }}</span>
+                                                            <h4>
+                                                                {{ reply.author.get_full_name|default:reply.author.username }}
+                                                                <span>{{ reply.created|date:"M d, Y H:i" }}</span>
                                                             </h4>
-                                                            <p>{{ comment.body }}</p>
-                                                            <br>
-                                                            <br>
-                                                            <button class="btn-primary"
-                                                                    onclick="set_value({{ comment.id }})">Reply
-                                                            </button>
+                                                            <p>{{ reply.body }}</p>
+                                                            {% if request.user.is_authenticated %}
+                                                                <button type="button" class="btn btn-sm btn-outline-primary mt-2"
+                                                                        onclick="setReplyParent({{ reply.id }}, '{{ reply.author.get_full_name|default:reply.author.username|escapejs }}')">
+                                                                    Reply
+                                                                </button>
+                                                            {% endif %}
                                                         </div>
                                                     </li>
-                                                    {% for reply in comment.replies.all %}
+                                                    {% for reply2 in reply.replies.all %}
                                                         <li class="replied">
                                                             <div class="author-thumb">
-                                                                {% if reply.user.profile.image %}
-                                                                    <img src="{{ reply.user.profile.image.url }}"
-                                                                         alt="">
+                                                                {% if reply2.author.profile.image %}
+                                                                    <img src="{{ reply2.author.profile.image.url }}" alt="{{ reply2.author.username }}">
                                                                 {% else %}
-                                                                    <img src="{% static 'images/icons/Profile.png' %}"
-                                                                         alt="">
+                                                                    <img src="{% static 'images/icons/Profile.png' %}" alt="{{ reply2.author.username }}">
                                                                 {% endif %}
                                                             </div>
                                                             <div class="right-content">
-                                                                <h4>{{ reply.author.get_full_name }}<span>{{ reply.created }}</span>
+                                                                <h4>
+                                                                    {{ reply2.author.get_full_name|default:reply2.author.username }}
+                                                                    <span>{{ reply2.created|date:"M d, Y H:i" }}</span>
                                                                 </h4>
-                                                                <p>{{ reply.body }}</p>
-                                                                <br>
-                                                                <br>
-                                                                <button class="btn-primary"
-                                                                        onclick="set_value({{ comment.id }})">Reply
-                                                                </button>
+                                                                <p>{{ reply2.body }}</p>
                                                             </div>
                                                         </li>
-                                                        {% for reply2 in reply.replies.all %}
-                                                            <li class="replied ">
-                                                                <div class="author-thumb">
-                                                                    {% if reply2.user.profile.image %}
-                                                                        <img src="{{ reply2.user.profile.image.url }}"
-                                                                             alt="">
-                                                                    {% else %}
-                                                                        <img src="{% static 'images/icons/Profile.png' %}"
-                                                                             alt="">
-                                                                    {% endif %}
-                                                                </div>
-                                                                <div class="right-content">
-                                                                    <h4>{{ reply2.author.get_full_name }}<span>{{ reply.created }}</span>
-                                                                    </h4>
-                                                                    <p>{{ reply2.body }}</p>
-                                                                    <br>
-                                                                    <br>
-                                                                    <button class="btn-primary"
-                                                                            onclick="set_value({{ comment.id }})">Reply
-                                                                    </button>
-
-                                                                </div>
-                                                            </li>
-                                                        {% endfor %}
                                                     {% endfor %}
-                                                {% endif %}
+                                                {% endfor %}
+                                            {% empty %}
+                                                <li class="text-muted">No comments yet. Be the first to share your thoughts!</li>
                                             {% endfor %}
                                         </ul>
                                     </div>
                                 </div>
                             </div>
+
                             <div class="col-lg-12">
                                 <div class="sidebar-item submit-comment">
                                     <div class="sidebar-heading">
@@ -187,15 +172,19 @@
                                     </div>
                                     {% if request.user.is_authenticated %}
                                         <div class="content">
-                                            <form id="comment" action="#" method="post">
+                                            <div id="reply-indicator" class="alert alert-info py-2 px-3 d-none">
+                                                Replying to <strong id="reply-author"></strong>
+                                                <button type="button" class="close" onclick="clearReplyParent()" aria-label="Cancel reply">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <form id="comment" action="" method="post">
                                                 {% csrf_token %}
+                                                <input type="hidden" id="parent_id" name="parent_id" value="">
                                                 <div class="row">
-                                                    <input type="hidden" id="parent_id" name="parent_id" value="">
                                                     <div class="col-lg-12">
                                                         <fieldset>
-                                                        <textarea name="body" rows="6" id="body"
-                                                                  placeholder="Type your comment"
-                                                                  required=""></textarea>
+                                                            {{ comment_form.body }}
                                                         </fieldset>
                                                     </div>
                                                     <div class="col-lg-12">
@@ -209,8 +198,9 @@
                                             </form>
                                         </div>
                                     {% else %}
-                                        <br>
-                                        <a href="{% url 'accounts:login' %}">for commenting please log in first</a>
+                                        <p class="mt-3">
+                                            <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in</a> to post a comment.
+                                        </p>
                                     {% endif %}
                                 </div>
                             </div>
@@ -221,43 +211,29 @@
             </div>
         </div>
     </section>
+{% endblock %}
 
+{% block extra_js %}
     <script>
-        function set_value(id) {
-            document.getElementById('parent_id').value = id;
-            window.location.href = "#body"
+        function setReplyParent(id, authorName) {
+            document.getElementById("parent_id").value = id;
+            document.getElementById("reply-author").textContent = authorName;
+            document.getElementById("reply-indicator").classList.remove("d-none");
+            document.getElementById("body").focus();
         }
-    </script>
-    <script>
-        document.getElementById("like-btn").addEventListener("click", function () {
-            const url = this.dataset.url;
 
-            fetch(url, {
-                method: "POST",
-                headers: {
-                    "X-CSRFToken": getCookie("csrftoken"),
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === "liked") {
-                        document.getElementById("like-icon").classList.remove("fa-heart-o");
-                        document.getElementById("like-icon").classList.add("fa-heart");
-                    } else {
-                        document.getElementById("like-icon").classList.remove("fa-heart");
-                        document.getElementById("like-icon").classList.add("fa-heart-o");
-                    }
-                    document.getElementById("like-count").textContent = data.likes_count;
-                });
-        });
+        function clearReplyParent() {
+            document.getElementById("parent_id").value = "";
+            document.getElementById("reply-indicator").classList.add("d-none");
+        }
 
         function getCookie(name) {
             let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";");
                 for (let i = 0; i < cookies.length; i++) {
                     const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    if (cookie.substring(0, name.length + 1) === name + "=") {
                         cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
                         break;
                     }
@@ -265,8 +241,40 @@
             }
             return cookieValue;
         }
+
+        const likeBtn = document.getElementById("like-btn");
+        if (likeBtn) {
+            likeBtn.addEventListener("click", function () {
+                fetch(this.dataset.url, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCookie("csrftoken"),
+                    },
+                })
+                    .then((response) => {
+                        if (response.status === 401) {
+                            window.location.href = this.dataset.loginUrl;
+                            return null;
+                        }
+                        if (!response.ok) {
+                            throw new Error("Like request failed");
+                        }
+                        return response.json();
+                    })
+                    .then((data) => {
+                        if (!data) return;
+                        const icon = document.getElementById("like-icon");
+                        if (data.status === "liked") {
+                            icon.classList.remove("fa-heart-o");
+                            icon.classList.add("fa-heart");
+                        } else {
+                            icon.classList.remove("fa-heart");
+                            icon.classList.add("fa-heart-o");
+                        }
+                        document.getElementById("like-count").textContent = data.likes_count;
+                    })
+                    .catch((err) => console.error(err));
+            });
+        }
     </script>
-
-
-
 {% endblock %}
